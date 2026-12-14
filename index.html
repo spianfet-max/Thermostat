@@ -1,0 +1,498 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Thermostat</title>
+<meta name="claude:search" content="Thermostat dashboard. A live US macro heat map from FRED data: inflation, jobs and activity, each series scored in standard deviations against its 2016–2019 norm. A report-style page with three heat gauges, colour-coded month-by-month grids, long-history drill-down charts and an auto-written read-out, in English and Japanese, refreshed through the Keel connector.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@300;400;500;600&family=Noto+Sans+JP:wght@300;400&display=swap">
+<style>/* House style shared with Web, Frontier, Parity, Cadence, Vigilante: report page on white, black hairline rules, red brand rule, Frutiger stack. */
+:root{
+  --bg:#FFFFFF; --card:#FFFFFF; --ink:#000000; --mute:#6B6B6B; --line:#D8D8D8; --track:#ECECEC; --rule:#000000;
+  --red:#E60000; --steel:#3E5C76; --gold:#8A7015; --pos:#1E7B45; --neg:#C0262D; --sel:rgba(0,0,0,.045);
+  --a5:#93A9BC; --tint:rgba(62,92,118,.08); --warnbg:rgba(199,160,17,.12);
+  --font:'Frutiger','Frutiger LT Std','Source Sans 3','Hiragino Kaku Gothic ProN','Noto Sans JP',system-ui,-apple-system,sans-serif;
+}
+:root[data-theme="dark"]{
+  --bg:#101112; --card:#19191B; --ink:#EEEEEC; --mute:#8F9297; --line:#2C2D30; --track:#2A2B2E; --rule:#EEEEEC;
+  --red:#F03838; --steel:#7FA3C2; --gold:#D9B53A; --pos:#4CC27E; --neg:#F06A6A; --sel:rgba(255,255,255,.06);
+  --a5:#4F6880; --tint:rgba(127,163,194,.12); --warnbg:rgba(217,181,58,.12); color-scheme:dark}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:14px;font-weight:300;-webkit-font-smoothing:antialiased;margin:0;overflow-x:clip}
+b,strong{font-weight:500}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+a{color:var(--steel)}
+.app{max-width:1180px;margin:0 auto;padding-block:24px 56px;padding-left:max(20px,env(safe-area-inset-left,0px));padding-right:max(20px,env(safe-area-inset-right,0px))}
+@media (max-width:480px){.app{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}}
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;padding-bottom:16px;border-bottom:1px solid var(--rule)}
+.brand{padding-left:12px;border-left:2px solid var(--red);display:flex;flex-direction:column;gap:3px}
+.brand h1{margin:0;font-size:26px;font-weight:300;letter-spacing:-.01em;line-height:1.1}
+.brand span{color:var(--mute);font-size:13px;max-width:66ch;text-wrap:balance}
+.tright{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.lbl{font-size:12px;color:var(--mute);letter-spacing:.02em}
+.seg{display:inline-flex;flex-wrap:wrap;max-width:100%;border:1px solid var(--line);background:var(--card)}
+.seg button{border:0;background:transparent;min-height:32px;padding:0 11px;color:var(--mute);white-space:nowrap}
+.seg button.on{background:var(--ink);color:var(--bg)}
+.btn{border:1px solid var(--line);background:var(--card);min-height:34px;padding:0 14px;color:var(--mute)}
+.lnk{border:0;background:none;padding:0;color:var(--steel);text-decoration:underline;text-underline-offset:2px}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;padding:3px 9px;border:1px solid var(--line);white-space:nowrap}
+.pill i{width:7px;height:7px;border-radius:50%;background:var(--mute)}
+.pill.live i{background:var(--pos)} .pill.cached i{background:var(--gold)} .pill.err i{background:var(--neg)} .pill.busy i{background:var(--steel);animation:pulse 1s infinite alternate}
+@keyframes pulse{to{opacity:.25}}
+.banner{display:flex;gap:6px 16px;align-items:baseline;flex-wrap:wrap;padding:9px 0;border-bottom:1px solid var(--line);color:var(--mute);font-size:12.5px;line-height:1.45}
+.banner b{color:var(--ink);font-weight:400}
+.help{border-bottom:1px solid var(--line);padding:12px 0;font-size:13px;line-height:1.55;background:var(--card)}
+.help ol{margin:6px 0 0;padding-left:20px}
+.sec{padding-block:22px;border-bottom:1px solid var(--line)}
+.sec:last-of-type{border-bottom:0}
+.two{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:28px}
+@media (max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
+.sh{display:flex;flex-direction:column;gap:3px;margin-bottom:12px}
+.sh h2{margin:0;font-size:17px;font-weight:400;text-wrap:balance}
+.sh p{margin:0;color:var(--mute);font-size:12.5px;max-width:74ch;line-height:1.45}
+.note{color:var(--mute);font-size:12px;line-height:1.55;max-width:92ch;margin:10px 0 0}
+#tip{position:fixed;pointer-events:none;background:var(--card);border:1px solid var(--rule);padding:7px 9px;font-size:12px;line-height:1.45;z-index:20;max-width:290px;font-variant-numeric:tabular-nums;box-shadow:0 2px 10px rgba(0,0,0,.08)}
+#tip .m{color:var(--mute)}
+svg.ch{display:block;width:100%;user-select:none;overflow:visible}
+svg.ch text{fill:var(--mute);font-size:11px;font-family:var(--font)}
+svg.ch .grd{stroke:var(--line);stroke-width:1}
+svg.ch .ax{stroke:var(--rule);stroke-width:1}
+.leg{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:12px;color:var(--mute);margin-top:8px}
+.leg span{display:inline-flex;align-items:center;gap:6px}
+.leg i{display:inline-block;width:14px;height:2px}
+.leg i.d{border-top:2px dashed;height:0;background:none!important}
+.leg i.sq{width:10px;height:10px}
+.empty{color:var(--mute);font-size:13px;padding:14px 0}
+</style></head><body>
+<div class="app">
+  <header class="top">
+    <div class="brand"><h1 data-ja="サーモスタット">Thermostat</h1><span data-ja="米国マクロのヒートマップ（FREDライブ）。インフレ・雇用・景気の各系列を2016〜19年の平時と比べ、標準偏差で何σ熱いか冷たいかを示す">A live US macro heat map from FRED. Inflation, jobs and activity, each series scored in standard deviations against its 2016–19 norm</span></div>
+    <div class="tright">
+      <span class="pill busy" id="status"><i></i><span></span></span>
+      <button class="btn" id="refresh" data-ja="更新">Refresh</button>
+      <button class="btn" id="themeBtn">Dark</button>
+      <div class="seg" id="langSeg"><button data-l="en">EN</button><button data-l="ja">日本語</button></div>
+    </div>
+  </header>
+  <div class="banner" id="banner" hidden></div>
+  <div class="help" id="how" hidden></div>
+
+  <style>
+  .gauges{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-bottom:1px solid var(--line)}
+  @media (max-width:700px){.gauges{grid-template-columns:minmax(0,1fr)}.gz+.gz{border-left:0!important;padding-left:0!important;border-top:1px solid var(--line)}}
+  .gz{padding:18px 18px 16px 0;background:none;border:0;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:6px}
+  .gz+.gz{padding-left:18px;border-left:1px solid var(--line)}
+  .gz.on .nm{color:var(--ink);font-weight:500}
+  .gz .nm{font-size:13px;color:var(--mute)}
+  .gz .v{font-size:40px;font-weight:300;font-variant-numeric:tabular-nums;line-height:1}
+  .gz .v small{font-size:15px;color:var(--mute);margin-left:3px}
+  .gauge{height:10px;background:linear-gradient(to right,var(--steel),var(--track) 50%,var(--red));position:relative;margin:4px 0 2px}
+  .gauge i{position:absolute;top:-4px;width:3px;height:18px;background:var(--ink);transform:translateX(-1px)}
+  .gax{display:flex;justify-content:space-between;font-size:11px;color:var(--mute)}
+  .gz .s{font-size:12px;color:var(--mute);line-height:1.4}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));border-bottom:1px solid var(--line)}
+  .kpi{padding:14px 14px 12px 0;display:flex;flex-direction:column;gap:3px}
+  .kpi+.kpi{padding-left:14px;border-left:1px solid var(--line)}
+  @media (max-width:520px){.kpi+.kpi{border-left:0;padding-left:0}.kpis{grid-template-columns:1fr 1fr}}
+  .kpi .v{font-size:24px;font-weight:300;font-variant-numeric:tabular-nums;line-height:1.1}
+  .kpi .v small{font-size:13px;color:var(--mute);margin-left:2px}
+  .kpi .s{font-size:11.5px;color:var(--mute);line-height:1.35}
+  .hot{color:var(--red)} .cool{color:var(--steel)}
+  .say{font-size:15px;line-height:1.6;max-width:86ch;margin:0}
+  .say p{margin:0 0 8px}
+  </style>
+  <div class="gauges" id="gauges"></div>
+  <div class="kpis" id="kpis"></div>
+  <section class="sec">
+    <div class="sh"><h2 data-ja="読み解き">Read-out</h2><p data-ja="最新データから自動で作成。">Written from the latest data each time it loads.</p></div>
+    <div class="say" id="say"><p class="empty" data-ja="データ読み込み中…">Loading data…</p></div>
+  </section>
+
+  <style>
+  .tabs{display:flex;gap:0;border-bottom:1px solid var(--rule);margin-top:6px;overflow-x:auto}
+  .tabs button{border:0;background:none;padding:12px 16px 10px 0;margin-right:18px;font-size:17px;font-weight:300;color:var(--mute);border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap;min-height:44px}
+  .tabs button.on{color:var(--ink);border-bottom-color:var(--red)}
+  .tw{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  table.hm{border-collapse:separate;border-spacing:0;width:100%;font-variant-numeric:tabular-nums;font-size:12.5px}
+  .hm th{font-weight:400;color:var(--mute);font-size:11.5px;padding:7px 6px;text-align:right;border-bottom:1px solid var(--rule);white-space:nowrap;background:var(--bg)}
+  .hm td{padding:0;text-align:right;border-bottom:1px solid var(--bg);border-right:1px solid var(--bg);white-space:nowrap}
+  .hm td span{display:block;padding:6px 6px;min-width:46px}
+  .hm .nm{position:sticky;left:0;background:var(--bg);text-align:left;padding:6px 10px 6px 0;max-width:220px;white-space:normal;line-height:1.3;border-bottom:1px solid var(--line);z-index:1}
+  .hm th.nm{z-index:2}
+  .hm .cur span{font-weight:500}
+  .hm .avg span,.hm .z span{color:var(--mute)}
+  .hm tr.g td{padding:14px 0 5px;font-size:12px;font-weight:500;color:var(--ink);text-align:left;border-bottom:1px solid var(--rule);background:var(--bg)}
+  .hm tr.g td.gs{position:sticky;left:0}
+  .hm tbody tr.r{cursor:pointer}
+  .hm tbody tr.r:hover .nm,.hm tbody tr.r.on .nm{color:var(--red)}
+  .hm .dt{display:block;font-size:10.5px;color:var(--mute);font-weight:300}
+  .scale{display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--mute);margin-top:10px;flex-wrap:wrap}
+  .scale .ramp{display:flex;height:10px;width:220px;max-width:60vw}
+  .scale .ramp i{flex:1}
+  .bar{display:flex;gap:10px 22px;flex-wrap:wrap;align-items:center;padding-block:12px}
+  </style>
+  <nav class="tabs" id="tabs"><button data-t="inflation" data-ja="インフレ">Inflation</button><button data-t="jobs" data-ja="雇用">Jobs</button><button data-t="activity" data-ja="景気">Activity</button></nav>
+  <section class="sec" style="padding-top:10px">
+    <div class="bar">
+      <div class="grp"><span class="lbl" data-ja="並べ替え">Sort</span> <div class="seg" id="sSeg"><button data-v="cat" data-ja="カテゴリー">Category</button><button data-v="hot" data-ja="熱い順">Hottest</button><button data-v="cool" data-ja="冷たい順">Coolest</button></div></div>
+      <span class="lbl" id="asof"></span>
+    </div>
+    <div class="tw"><table class="hm" id="hm"></table></div>
+    <div class="scale"><span data-ja="冷たい">Cooler</span><span class="ramp" id="ramp"></span><span data-ja="熱い">Hotter</span><span data-ja="· 2016〜19年からの標準偏差（−3σ〜+3σ）。失業率・申請件数・金融環境は反転し、赤は常に「熱い経済」">· standard deviations from 2016–19 (−3 to +3). Unemployment, claims and financial conditions are flipped, so red always means a hotter economy</span></div>
+  </section>
+
+  <section class="sec two">
+    <div>
+      <div class="sh"><h2 id="dTitle"></h2><p id="dSub"></p></div>
+      <div class="seg" id="rSeg" style="margin-bottom:10px"><button data-v="3">3Y</button><button data-v="5">5Y</button><button data-v="11" data-ja="2016〜">2016–</button></div>
+      <svg class="ch" id="dChart" height="270"></svg>
+      <div class="leg"><span><i id="dLeg" style="background:var(--red)"></i><span data-ja="系列">Series</span></span><span><i class="d" style="color:var(--mute)"></i><span data-ja="2016〜19年平均">2016–19 average</span></span><span><i class="sq" style="background:var(--tint)"></i><span data-ja="平均±1σ">±1 SD band</span></span></div>
+    </div>
+    <div>
+      <div class="sh"><h2 data-ja="最も熱い・冷たい">Hottest and coolest now</h2><p data-ja="全タブ横断、最新値のσ。タップでチャート表示。">Across all three tabs, latest reading in SD. Tap to chart.</p></div>
+      <div id="rank"></div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <p class="note" data-ja="データ：FRED（セントルイス連銀）。Keelコネクタ（/api/fred、キー不要）経由で取得し、Keelが応答しない場合のみFirecrawlを予備に使用（全更新で約60クレジット）。6時間キャッシュ。前年比は FRED の pc1 変換、日次・週次は月平均。2016〜19年の月次データから平均と標準偏差を算出。原系列はBEA、BLS、FRB、各地区連銀、ミシガン大学、Conference Boardなど。">Data: FRED, Federal Reserve Bank of St. Louis, fetched through your Keel connector (/api/fred, keyless), with Firecrawl as a backup (about 60 credits per full refresh, used only if Keel doesn’t answer); cached for 6 hours. Year-over-year rates use FRED's pc1 transform; daily and weekly series are monthly averages. Mean and standard deviation come from each series' 2016–19 monthly readings. Underlying sources: BEA, BLS, Federal Reserve Board, regional Fed banks, University of Michigan and others.</p>
+  </section>
+</div>
+<div id="tip" hidden></div>
+
+<script>
+{
+/* ---------- series ---------- [id, tab, group EN, group JA, name EN, name JA, opts]
+   opts: u units (pc1|chg|lin), f frequency, x multiplier, dp decimals, inv (higher = cooler), q quarterly, sfx unit suffix */
+const DEF=[
+['PCEPI','inflation','PCE','PCE','Headline PCE','PCE総合',{u:'pc1'}],
+['PCEPILFE','inflation','PCE','PCE','Core PCE','コアPCE',{u:'pc1'}],
+['PCETRIM12M159SFRBDAL','inflation','PCE','PCE','Dallas Fed trimmed mean','ダラス連銀トリム平均',{}],
+['DGDSRG3M086SBEA','inflation','PCE','PCE','Goods prices','財価格',{u:'pc1'}],
+['DSERRG3M086SBEA','inflation','PCE','PCE','Services prices','サービス価格',{u:'pc1'}],
+['DNRGRG3M086SBEA','inflation','PCE','PCE','Energy prices','エネルギー価格',{u:'pc1'}],
+['CPIAUCSL','inflation','CPI','CPI','Headline CPI','CPI総合',{u:'pc1'}],
+['CPILFESL','inflation','CPI','CPI','Core CPI','コアCPI',{u:'pc1'}],
+['CUSR0000SACL1E','inflation','CPI','CPI','Core goods','コア財',{u:'pc1'}],
+['CUSR0000SASLE','inflation','CPI','CPI','Services ex energy','エネルギー除くサービス',{u:'pc1'}],
+['CUSR0000SAH1','inflation','CPI','CPI','Shelter','住居費',{u:'pc1'}],
+['CUSR0000SEHA','inflation','CPI','CPI','Rent','家賃',{u:'pc1'}],
+['CUSR0000SEHC','inflation','CPI','CPI','Owners’ equivalent rent','帰属家賃',{u:'pc1'}],
+['CPIUFDSL','inflation','CPI','CPI','Food','食品',{u:'pc1'}],
+['CPIENGSL','inflation','CPI','CPI','Energy','エネルギー',{u:'pc1'}],
+['MEDCPIM094SFRBCLE','inflation','Underlying & sticky','基調・粘着','Median CPI','中央値CPI',{u:'pc1'}],
+['TRMMEANCPIM094SFRBCLE','inflation','Underlying & sticky','基調・粘着','16% trimmed-mean CPI','16%トリム平均CPI',{u:'pc1'}],
+['STICKCPIM159SFRBATL','inflation','Underlying & sticky','基調・粘着','Sticky-price CPI','粘着価格CPI',{}],
+['CORESTICKM159SFRBATL','inflation','Underlying & sticky','基調・粘着','Core sticky-price CPI','コア粘着価格CPI',{}],
+['FLEXCPIM159SFRBATL','inflation','Underlying & sticky','基調・粘着','Flexible-price CPI','伸縮価格CPI',{}],
+['STLPPM','inflation','Underlying & sticky','基調・粘着','Price Pressures Measure (prob.)','物価圧力指標（確率）',{x:100,dp:1,sfx:'%'}],
+['PPIFIS','inflation','Pipeline','川上','PPI final demand','PPI最終需要',{u:'pc1'}],
+['PPICOR','inflation','Pipeline','川上','PPI ex food, energy & trade','PPI食品・エネルギー・流通除く',{u:'pc1'}],
+['IR','inflation','Pipeline','川上','Import prices','輸入物価',{u:'pc1'}],
+['IREXFUELS','inflation','Pipeline','川上','Import prices ex fuels','輸入物価（燃料除く）',{u:'pc1'}],
+['MICH','inflation','Expectations','期待インフレ','Michigan 1y ahead','ミシガン1年先',{}],
+['EXPINF1YR','inflation','Expectations','期待インフレ','Cleveland Fed 1y','クリーブランド連銀1年',{}],
+['EXPINF10YR','inflation','Expectations','期待インフレ','Cleveland Fed 10y','クリーブランド連銀10年',{}],
+['T5YIE','inflation','Expectations','期待インフレ','5y breakeven','5年BEI',{f:'m'}],
+['T10YIE','inflation','Expectations','期待インフレ','10y breakeven','10年BEI',{f:'m'}],
+['T5YIFR','inflation','Expectations','期待インフレ','5y5y forward','5y5yフォワード',{f:'m'}],
+
+['UNRATE','jobs','Slack','需給の緩み','Unemployment rate','失業率',{inv:1,dp:1,sfx:'%'}],
+['U6RATE','jobs','Slack','需給の緩み','U-6 underemployment','U-6（広義失業率）',{inv:1,dp:1,sfx:'%'}],
+['SAHMREALTIME','jobs','Slack','需給の緩み','Sahm rule','サーム・ルール',{inv:1}],
+['LNS12300060','jobs','Slack','需給の緩み','Prime-age employment rate','プライムエイジ就業率',{dp:1,sfx:'%'}],
+['CIVPART','jobs','Slack','需給の緩み','Participation rate','労働参加率',{dp:1,sfx:'%'}],
+['PAYEMS','jobs','Hiring & pay','採用・賃金','Payrolls, m/m change','非農業部門雇用者数（前月差）',{u:'chg',dp:0,sfx:'k'}],
+['TEMPHELPS','jobs','Hiring & pay','採用・賃金','Temp help jobs, y/y','人材派遣（前年比）',{u:'pc1'}],
+['CES0500000003','jobs','Hiring & pay','採用・賃金','Average hourly earnings, y/y','平均時給（前年比）',{u:'pc1'}],
+['AWHAETP','jobs','Hiring & pay','採用・賃金','Average weekly hours','週平均労働時間',{dp:1}],
+['ICSA','jobs','Claims & openings','申請・求人','Initial claims (monthly avg)','新規失業保険申請（月平均）',{f:'m',x:.001,dp:0,sfx:'k',inv:1}],
+['CCSA','jobs','Claims & openings','申請・求人','Continuing claims (monthly avg)','継続受給者（月平均）',{f:'m',x:.001,dp:0,sfx:'k',inv:1}],
+['JTSJOL','jobs','Claims & openings','申請・求人','Job openings','求人件数',{x:.001,dp:2,sfx:'m'}],
+['JTSQUR','jobs','Claims & openings','申請・求人','Quits rate','離職率（自発的）',{dp:1,sfx:'%'}],
+
+['GDPNOW','activity','Output','生産','Atlanta Fed GDPNow (q/q ann.)','GDPNow（前期比年率）',{q:1}],
+['GDPC1','activity','Output','生産','Real GDP, y/y','実質GDP（前年比）',{u:'pc1',q:1}],
+['INDPRO','activity','Output','生産','Industrial production, y/y','鉱工業生産（前年比）',{u:'pc1'}],
+['TCU','activity','Output','生産','Capacity utilisation','設備稼働率',{dp:1,sfx:'%'}],
+['CFNAI','activity','Output','生産','Chicago Fed National Activity','シカゴ連銀全米活動指数',{}],
+['PCEC96','activity','Spending','消費','Real consumer spending, y/y','実質個人消費（前年比）',{u:'pc1'}],
+['RRSFS','activity','Spending','消費','Real retail sales, y/y','実質小売売上高（前年比）',{u:'pc1'}],
+['TOTALSA','activity','Spending','消費','Vehicle sales (m, ann.)','自動車販売（年率百万台）',{dp:1}],
+['DGORDER','activity','Orders & housing','受注・住宅','Durable goods orders, y/y','耐久財受注（前年比）',{u:'pc1',dp:1}],
+['NEWORDER','activity','Orders & housing','受注・住宅','Core capex orders, y/y','コア資本財受注（前年比）',{u:'pc1',dp:1}],
+['HOUST','activity','Orders & housing','受注・住宅','Housing starts (k, ann.)','住宅着工（年率千戸）',{dp:0}],
+['PERMIT','activity','Orders & housing','受注・住宅','Building permits (k, ann.)','建築許可（年率千戸）',{dp:0}],
+['UMCSENT','activity','Sentiment & conditions','マインド・金融環境','Michigan consumer sentiment','ミシガン消費者信頼感',{dp:1}],
+['NFCI','activity','Sentiment & conditions','マインド・金融環境','Chicago Fed financial conditions','シカゴ連銀金融環境指数',{f:'m',inv:1}]
+].map(([id,tab,ge,gj,en,ja,o])=>({id,tab,ge,gj,en,ja,u:o.u||'lin',f:o.f,x:o.x||1,dp:o.dp??2,inv:!!o.inv,q:!!o.q,sfx:o.sfx||(o.u==='pc1'||!o.sfx&&/RATE|INF|IE|FR|TRIM|CPIM|MICH|GDPNOW/.test(id)?'%':'')}));
+const TABS={inflation:['Inflation','インフレ'],jobs:['Jobs','雇用'],activity:['Activity','景気']};
+
+/* ---------- state ---------- */
+let lang='en',theme='light',tab='inflation',sort='cat',sel='PCEPI',yrs=5;
+try{lang=localStorage.getItem('heat.lang')||'en';theme=localStorage.getItem('heat.theme')||'light';yrs=+(localStorage.getItem('heat.yrs')||5)}catch(e){}
+if(TABS[location.hash.slice(1)])tab=location.hash.slice(1);
+let S={};     // id -> {obs:[{k:'YYYY-MM',t,v}], mean, sd, last, z, err}
+let MONTHS=[];// last 12 month keys
+let FETCHED=null;
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const T=(en,ja)=>lang==='ja'?ja:en;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const D=id=>DEF.find(d=>d.id===id);
+const fmt=(d,v)=>v==null||!isFinite(v)?'—':v.toLocaleString('en-US',{minimumFractionDigits:d.dp,maximumFractionDigits:d.dp});
+const fv=(d,v)=>v==null||!isFinite(v)?'—':fmt(d,v)+(d.sfx&&d.sfx!=='%'?d.sfx:d.sfx);
+const sz=z=>z==null||!isFinite(z)?'—':(z>=0?'+':'−')+Math.abs(z).toFixed(1)+'σ';
+const mk=k=>{const [y,m]=k.split('-');return T(new Date(Date.UTC(+y,+m-1,1)).toLocaleDateString('en-GB',{month:'short',timeZone:'UTC'})+' '+y.slice(2),`${y.slice(2)}年${+m}月`)};
+
+/* ---------- Firecrawl (FRED) ---------- */
+const FC='Firecrawl', STALE=6*3600e3;
+let MCPP=null;
+const mcp=()=>MCPP||(MCPP=(window.claude&&window.claude.use?window.claude.use('mcp'):Promise.resolve(null)).catch(()=>null));
+function parsePayload(p){
+  if(p&&p.result&&typeof p.result==='object'&&Object.keys(p).length===1)p=p.result;
+  if(p&&Array.isArray(p.content)){const t=p.content.filter(c=>c.type==='text').map(c=>c.text).join('');try{p=JSON.parse(t)}catch(e){}}
+  if(typeof p==='string'){try{p=JSON.parse(p)}catch(e){}}
+  return (p&&p.data&&p.data.alexandria)||(p&&p.alexandria)||null;
+}
+async function fetchChunk(m,defs,fresh){
+  const calls=defs.map(d=>({provider:'fred',capability:'series/observations',options:Object.assign({series_id:d.id,observation_start:'2016-01-01'},d.u!=='lin'?{units:d.u}:{},d.f?{frequency:d.f}:{})}));
+  const opts={cache:fresh?{refresh:true,staleTime:STALE,gcTime:4*STALE}:{staleTime:STALE,gcTime:4*STALE}};
+  let last;
+  for(let a=0;a<2;a++){
+    try{const r=await m.callTool(FC,'alexandria_library_read',{objective:'Live US macro heat map of inflation, jobs and activity from FRED',calls,timeout:90000},opts);
+      const arr=parsePayload(r.payload);if(!arr)throw Object.assign(new Error('Unexpected reply'),{code:'tool_error'});
+      return arr;}
+    catch(e){last=e;if(a===0&&(e.retryable||/time|upstream|unavailable|50\d/i.test(e.message||''))){await new Promise(ok=>setTimeout(ok,4000));continue}break}
+  }
+  throw last;
+}
+const spec=d=>d.id+':'+d.u+(d.f?':m':'');
+function keelPayload(p){
+  if(p&&p.result&&typeof p.result==='object'&&Object.keys(p).length===1)p=p.result;
+  if(p&&Array.isArray(p.content)){const t=p.content.filter(c=>c.type==='text').map(c=>c.text).join('');try{p=JSON.parse(t)}catch(e){}}
+  if(typeof p==='string'){try{p=JSON.parse(p)}catch(e){}}
+  if(!p||!p.series)throw Object.assign(new Error('Unexpected reply from Keel'),{code:'tool_error'});
+  const raw={};
+  for(const d of DEF){const c=p.series[spec(d)];
+    if(c&&Array.isArray(c.d))raw[d.id]=c.d.map((x,i)=>[x,c.v[i]]);
+    else if(Array.isArray(c))raw[d.id]=c.map(o=>[o.d,o.v]);
+    else raw[d.id]={err:(p.errors&&p.errors[spec(d)])||'no data'}}
+  return raw;
+}
+const KEEL_IN=()=>({series:DEF.map(spec).join(','),start:'2016-01-01',compact:true});
+let KEEL_URL='https://keel-api-tqpz.onrender.com';try{KEEL_URL=localStorage.getItem('keel-url')||KEEL_URL}catch(e){}
+async function viaKeel(m,fresh){
+  const opts={cache:fresh?{refresh:true,staleTime:STALE,gcTime:4*STALE}:{staleTime:STALE,gcTime:4*STALE}};
+  let last;
+  for(let a=0;a<2;a++){
+    try{const r=await m.callTool('keel','api_fred',KEEL_IN(),opts);return keelPayload(r.payload)}
+    catch(e){last=e;if(a===0&&(e.retryable||/time|upstream|unavailable|closed|50\d/i.test(e.message||''))){await new Promise(ok=>setTimeout(ok,5000));continue}break}
+  }
+  throw last;
+}
+async function viaKeelRest(){
+  const ac=new AbortController(),to=setTimeout(()=>ac.abort(),90000);
+  const r=await fetch(KEEL_URL.replace(/\/+$/,'')+'/api/fred?'+new URLSearchParams(KEEL_IN()).toString(),{signal:ac.signal});clearTimeout(to);
+  if(!r.ok)throw Object.assign(new Error('HTTP '+r.status),{code:'rest_error'});
+  return keelPayload(await r.json());
+}
+async function viaFirecrawl(m,fresh){
+  const chunks=[];for(let i=0;i<DEF.length;i+=20)chunks.push(DEF.slice(i,i+20));
+  const res=await Promise.all(chunks.map(c=>fetchChunk(m,c,fresh)));
+  const raw={};
+  res.forEach((arr,ci)=>arr.forEach((r,i)=>{const d=chunks[ci][i];const obs=r&&r.data&&r.data.observations;
+    raw[d.id]=obs?obs.filter(o=>o.value!=='.'&&o.value!=null).map(o=>[o.date.slice(0,10),+o.value]):{err:(r&&r.error&&(r.error.code||r.error.message))||'no data'}}));
+  return raw;
+}
+let VIA='';
+async function load(fresh=false){
+  setStatus('busy');
+  const m=await mcp();
+  let raw=null,err=null;
+  if(m){
+    try{raw=await viaKeel(m,fresh);VIA='Keel'}catch(e){err=e}
+    if(!raw){try{raw=await viaFirecrawl(m,fresh);VIA='Firecrawl'}catch(e){err=err||e}}
+  }else{
+    try{raw=await viaKeelRest();VIA='Keel API'}catch(e){err=Object.assign(e||{},{code:'no_mcp'})}
+  }
+  if(!raw){fallback(err&&err.code||'upstream_error',err&&err.message);return}
+  const ok=DEF.filter(d=>Array.isArray(raw[d.id])&&raw[d.id].length).length;
+  if(!ok){fallback('tool_error','no series returned');return}
+  FETCHED=Date.now();
+  try{localStorage.setItem('heat.cache',JSON.stringify({t:FETCHED,raw,via:VIA}))}catch(e){}
+  build(raw);setStatus('live');all();
+}
+function fallback(code,msg){
+  let c=null;try{c=JSON.parse(localStorage.getItem('heat.cache')||'null')}catch(e){}
+  if(c&&c.raw){FETCHED=c.t;build(c.raw);setStatus('cached',code,msg)}else setStatus('err',code,msg);
+  all();
+}
+
+/* ---------- maths ---------- */
+function build(raw){
+  S={};let maxK='';
+  for(const d of DEF){const r=raw[d.id];
+    if(!Array.isArray(r)){S[d.id]={obs:[],err:r&&r.err||'no data'};continue}
+    const obs=r.map(([dt,v])=>{let [y,mo]=dt.split('-').map(Number);if(d.q)mo+=2;const k=`${y}-${String(mo).padStart(2,'0')}`;return{k,t:Date.UTC(y,mo-1,15),v:v*d.x}}).filter(o=>isFinite(o.v));
+    const base=obs.filter(o=>o.k>='2016-01'&&o.k<='2019-12').map(o=>o.v);
+    const mean=base.length?base.reduce((a,b)=>a+b,0)/base.length:null;
+    const sd=base.length>3?Math.sqrt(base.reduce((a,b)=>a+(b-mean)**2,0)/(base.length-1)):null;
+    const last=obs[obs.length-1]||null;
+    const s={obs,mean,sd,last,map:new Map(obs.map(o=>[o.k,o.v]))};
+    s.zOf=v=>v==null||mean==null||!sd?null:((v-mean)/sd)*(d.inv?-1:1);
+    s.z=last?s.zOf(last.v):null;
+    S[d.id]=s;
+    if(!d.q&&last&&last.k>maxK)maxK=last.k;
+  }
+  MONTHS=[];if(maxK){let [y,m]=maxK.split('-').map(Number);for(let i=0;i<12;i++){MONTHS.unshift(`${y}-${String(m).padStart(2,'0')}`);m--;if(!m){m=12;y--}}}
+}
+const tabHeat=t=>{const z=DEF.filter(d=>d.tab===t).map(d=>S[d.id]&&S[d.id].z).filter(z=>z!=null&&isFinite(z)).map(z=>Math.max(-3,Math.min(3,z)));return z.length?{z:z.reduce((a,b)=>a+b,0)/z.length,n:z.length,hot:z.filter(x=>x>0).length}:null};
+
+function cell(z){
+  if(z==null||!isFinite(z))return {bg:'transparent',fg:'var(--mute)'};
+  const t=Math.min(Math.abs(z),3)/3,a=(.06+.74*Math.pow(t,.85)).toFixed(3),dark=theme==='dark';
+  const rgb=z>=0?(dark?'240,56,56':'230,0,0'):(dark?'127,163,194':'62,92,118');
+  return {bg:`rgba(${rgb},${a})`,fg:(+a>.5&&!dark)?'#fff':'var(--ink)'};
+}
+
+/* ---------- status ---------- */
+let STAT=['busy'];
+function setStatus(state,code,msg){
+  STAT=[state,code,msg];const p=$('#status');p.className='pill '+state;
+  const age=FETCHED?new Date(FETCHED).toLocaleString(lang==='ja'?'ja-JP':'en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'';
+  p.lastChild.textContent=state==='live'?T('Live · FRED via '+VIA+' · ','ライブ · FRED（'+VIA+'経由）· ')+age:state==='busy'?T('Loading FRED…','FRED読み込み中…'):state==='cached'?T('Last saved · ','前回保存 · ')+age:T('No data','データなし');
+  const b=$('#banner');
+  if(state==='live'||state==='busy'){b.hidden=true;return}
+  b.hidden=false;
+  const why=code==='no_mcp'||code==='not_granted'?T('Live data runs inside claude.ai with your Firecrawl connector allowed.','ライブデータはclaude.ai内で、Firecrawlコネクタを許可すると動作します。'):
+    /not_connected|not_found|selection/.test(code||'')?T('Add the Firecrawl connector in claude.ai Settings → Connectors, then reload.','claude.aiの設定 → コネクタでFirecrawlを追加し、再読み込みしてください。'):
+    code==='needs_reauth'?T('Reconnect Firecrawl in Settings → Connectors.','設定 → コネクタでFirecrawlを再接続してください。'):
+    code==='not_in_manifest'?T('Allow Firecrawl from this page’s permissions menu.','このページの権限メニューからFirecrawlを許可してください。'):
+    T('Neither Keel nor Firecrawl answered. ','KeelもFirecrawlも応答しません。')+esc(msg||code||'');
+  b.innerHTML=`<span>${state==='cached'?'<b>'+T('Showing the last data saved in this browser.','このブラウザに保存された前回データを表示中。')+'</b> ':''}${why}</span><button class="lnk" id="retryBtn">${T('Try again','再試行')}</button><button class="lnk" id="howBtn">${T('How to connect','接続方法')}</button>`;
+  $('#retryBtn').onclick=()=>load(true);
+  $('#howBtn').onclick=()=>{const h=$('#how');h.hidden=!h.hidden;h.innerHTML=`<b>${T('Connect live FRED data','FREDライブデータの接続')}</b><ol><li>${T('Preferred: your <b>keel</b> connector (Keel’s /api/fred, free, no key). Allow it when asked.','推奨：<b>keel</b>コネクタ（Keelの/api/fred、無料・キー不要）。確認が出たら許可。')}</li><li>${T('Backup: Firecrawl, used only if Keel doesn’t answer (about 60 credits per full refresh).','予備：Keelが応答しない場合のみFirecrawl（全更新で約60クレジット）。')}</li><li>${T('Results are cached for 6 hours; Refresh forces a new pull.','結果は6時間キャッシュ。更新ボタンで再取得。')}</li></ol>`};
+}
+
+/* ---------- render ---------- */
+function gauges(){
+  $('#gauges').innerHTML=Object.keys(TABS).map(t=>{const h=tabHeat(t);const z=h?h.z:null,pos=z==null?50:50+Math.max(-2,Math.min(2,z))/2*50;
+    const word=z==null?'—':z>1?T('Hot','過熱'):z>.4?T('Warm','やや熱い'):z>-.4?T('Normal','平時並み'):z>-1?T('Cool','やや冷たい'):T('Cold','冷え込み');
+    return `<button class="gz${t===tab?' on':''}" data-t="${t}"><span class="nm">${T(TABS[t][0]+' heat',TABS[t][1]+'の熱')}</span><span class="v ${z>0?'hot':z<0?'cool':''}">${z==null?'—':(z>=0?'+':'−')+Math.abs(z).toFixed(2)}<small>σ · ${word}</small></span><span class="gauge"><i style="left:${pos}%"></i></span><span class="gax"><span>−2σ</span><span>0</span><span>+2σ</span></span><span class="s">${h?T(`${h.hot} of ${h.n} series above their 2016–19 norm`,`${h.n}系列中${h.hot}系列が2016〜19年平均を上回る`):''}</span></button>`}).join('');
+}
+function kpis(){
+  const K=[['PCEPILFE',T('Core PCE y/y','コアPCE前年比')],['CPIAUCSL',T('Headline CPI y/y','CPI総合前年比')],['UNRATE',T('Unemployment','失業率')],['PAYEMS3',T('Payrolls, 3m avg','雇用者数 3ヶ月平均')],['ICSA',T('Initial claims','新規失業保険申請')],['GDPNOW',T('GDPNow','GDPNow')],['T5YIFR',T('5y5y inflation','5y5y期待インフレ')]];
+  $('#kpis').innerHTML=K.map(([id,lab])=>{
+    if(id==='PAYEMS3'){const s=S.PAYEMS;const o=s&&s.obs.slice(-3);const v=o&&o.length===3?o.reduce((a,b)=>a+b.v,0)/3:null;const d=D('PAYEMS');
+      return `<div class="kpi"><span class="lbl">${lab}</span><span class="v">${v==null?'—':(v>=0?'+':'')+Math.round(v)}<small>k</small></span><span class="s">${s&&s.last?T('to ','〜')+mk(s.last.k)+' · '+T('2016–19 avg ','16〜19年平均 ')+(s.mean!=null?Math.round(s.mean)+'k':'—'):''}</span></div>`}
+    const s=S[id],d=D(id);if(!s||!s.last)return `<div class="kpi"><span class="lbl">${lab}</span><span class="v">—</span></div>`;
+    return `<div class="kpi"><span class="lbl">${lab}</span><span class="v ${s.z>0.5?'hot':s.z<-0.5?'cool':''}">${fmt(d,s.last.v)}<small>${esc(d.sfx)}</small></span><span class="s">${mk(s.last.k)} · ${sz(s.z)}</span></div>`}).join('');
+}
+function say(){
+  if(!Object.keys(S).length){$('#say').innerHTML=`<p class="empty">${T('No data yet.','データがありません。')}</p>`;return}
+  const out=Object.keys(TABS).map(t=>{const h=tabHeat(t);if(!h)return'';
+    const rows=DEF.filter(d=>d.tab===t&&S[d.id]&&S[d.id].z!=null).sort((a,b)=>S[b.id].z-S[a.id].z);
+    const top=rows.slice(0,3),bot=rows.slice(-2).reverse();
+    const it=d=>`${T(d.en,d.ja)} ${fv(d,S[d.id].last.v)} (${sz(S[d.id].z)})`;
+    const lvl=h.z>1?T('running hot','過熱気味'):h.z>.4?T('running warm','やや熱い'):h.z>-.4?T('close to normal','平時並み'):T('running cool','冷え気味');
+    return `<p><b>${T(TABS[t][0],TABS[t][1])}</b> — ${T(`${lvl}, ${sz(h.z)} on average across ${h.n} series. Hottest: ${top.map(it).join('; ')}. Coolest: ${bot.map(it).join('; ')}.`,`${lvl}。${h.n}系列平均で${sz(h.z)}。最も熱い：${top.map(it).join('、')}。最も冷たい：${bot.map(it).join('、')}。`)}</p>`}).join('');
+  $('#say').innerHTML=out;
+}
+function table(){
+  const defs=DEF.filter(d=>d.tab===tab);
+  $('#asof').textContent=MONTHS.length?T(`Monthly grid ${mk(MONTHS[0])} – ${mk(MONTHS[11])} · quarterly series sit in the quarter's last month`,`月次グリッド ${mk(MONTHS[0])}〜${mk(MONTHS[11])} · 四半期系列は期末月に表示`):'';
+  if(!Object.keys(S).length){$('#hm').innerHTML=`<tbody><tr><td class="empty">${T('Waiting for FRED data.','FREDデータ待ち。')}</td></tr></tbody>`;return}
+  let h=`<thead><tr><th class="nm">${T('Series','系列')}</th><th>${T('Latest','最新')}</th><th>σ</th><th>${T('2016–19','16〜19年')}</th>${MONTHS.map(k=>`<th>${mk(k)}</th>`).join('')}</tr></thead><tbody>`;
+  const line=d=>{const s=S[d.id]||{obs:[]};
+    if(!s.last)return `<tr class="r" data-id="${d.id}"><td class="nm">${esc(T(d.en,d.ja))}<span class="dt">${esc(s.err?T('unavailable','取得不可')+' · '+s.err:'—')}</span></td><td colspan="${3+MONTHS.length}"></td></tr>`;
+    const c=cell(s.z);
+    return `<tr class="r${d.id===sel?' on':''}" data-id="${d.id}"><td class="nm">${esc(T(d.en,d.ja))}${sort!=='cat'?`<span class="dt">${esc(T(d.ge,d.gj))}</span>`:''}</td><td class="cur"><span style="background:${c.bg};color:${c.fg}">${fmt(d,s.last.v)}<span class="dt" style="color:inherit;opacity:.8;padding:0;min-width:0">${mk(s.last.k)}</span></span></td><td class="z"><span>${sz(s.z)}</span></td><td class="avg"><span>${fmt(d,s.mean)}</span></td>${MONTHS.map((k,i)=>{const v=s.map.get(k);const cc=cell(v==null?null:s.zOf(v));return `<td data-k="${k}"><span style="background:${cc.bg};color:${cc.fg}">${v==null?'·':fmt(d,v)}</span></td>`}).join('')}</tr>`};
+  if(sort==='cat'){let g='';for(const d of defs){if(d.ge!==g){g=d.ge;h+=`<tr class="g"><td class="gs" colspan="4">${esc(T(d.ge,d.gj))}</td><td colspan="${MONTHS.length}"></td></tr>`}h+=line(d)}}
+  else h+=defs.filter(d=>S[d.id]&&S[d.id].z!=null).sort((a,b)=>sort==='hot'?S[b.id].z-S[a.id].z:S[a.id].z-S[b.id].z).map(line).join('');
+  $('#hm').innerHTML=h+'</tbody>';
+}
+function rank(){
+  const s=DEF.filter(d=>S[d.id]&&S[d.id].z!=null).sort((a,b)=>S[b.id].z-S[a.id].z);
+  if(!s.length){$('#rank').innerHTML='';return}
+  const row=d=>{const z=Math.max(-3,Math.min(3,S[d.id].z)),w=Math.abs(z)/3*50,l=z>=0?50:50-w;
+    return `<button class="hbrow" data-id="${d.id}"><span class="k">${esc(T(d.en,d.ja))} <span class="lbl">${T(TABS[d.tab][0],TABS[d.tab][1])}</span></span><span class="t"><b style="left:${l}%;width:${w}%;background:${z>=0?'var(--red)':'var(--steel)'}"></b><u style="left:50%"></u></span><span class="n">${sz(S[d.id].z)}</span></button>`};
+  $('#rank').innerHTML=`<div class="hb"><div class="hbsep">${T('Hottest','最も熱い')}</div>${s.slice(0,8).map(row).join('')}<div class="hbsep">${T('Coolest','最も冷たい')}</div>${s.slice(-6).reverse().map(row).join('')}</div>`;
+}
+
+/* ---------- charts ---------- */
+function tipShow(e,html){const t=$('#tip');t.innerHTML=html;t.hidden=false;const x=Math.min(e.clientX+14,innerWidth-t.offsetWidth-8),y=Math.min(e.clientY+14,innerHeight-t.offsetHeight-8);t.style.left=Math.max(8,x)+'px';t.style.top=Math.max(8,y)+'px'}
+const tipHide=()=>{$('#tip').hidden=true};
+function ticks(lo,hi,n=5){if(!(hi>lo))hi=lo+1;const raw=(hi-lo)/n,p=Math.pow(10,Math.floor(Math.log10(raw))),f=raw/p,st=(f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*p,o=[];for(let v=Math.floor(lo/st)*st;v<=hi+st*1e-9;v+=st)o.push(+v.toFixed(8));return o}
+function detail(){
+  const d=D(sel),s=S[sel],svg=$('#dChart');
+  $('#dTitle').textContent=`${T(d.en,d.ja)} · ${T(d.ge,d.gj)}`;
+  $$('#rSeg button').forEach(b=>b.classList.toggle('on',+b.dataset.v===yrs));
+  if(!s||!s.last){$('#dSub').textContent=T('No data for this series.','この系列のデータがありません。');svg.innerHTML='';return}
+  $('#dSub').innerHTML=esc(T(`Latest ${fv(d,s.last.v)} (${mk(s.last.k)}) · 2016–19 average ${fv(d,s.mean)}, SD ${fmt(d,s.sd)} · ${sz(s.z)}`,`最新 ${fv(d,s.last.v)}（${mk(s.last.k)}）· 16〜19年平均 ${fv(d,s.mean)}、σ ${fmt(d,s.sd)} · ${sz(s.z)}`))+(d.inv?esc(T(' · flipped: lower is hotter',' · 反転：低いほど熱い')):'')+` · <a href="https://fred.stlouisfed.org/series/${esc(d.id)}">FRED ${esc(d.id)}</a>`;
+  const W=svg.clientWidth||600,H=270,P={l:46,r:12,t:12,b:26};
+  const t0=s.last.t-yrs*365.25*864e5;const pts=s.obs.filter(o=>o.t>=t0);
+  const vals=pts.map(o=>o.v).concat(s.mean!=null?[s.mean-s.sd,s.mean+s.sd]:[]);
+  let lo=Math.min(...vals),hi=Math.max(...vals);const pad=(hi-lo)*.06||1;const tk=ticks(lo-pad,hi+pad);lo=tk[0];hi=tk[tk.length-1];
+  const x0=pts[0].t,x1=s.last.t,X=t=>P.l+(W-P.l-P.r)*(x1>x0?(t-x0)/(x1-x0):.5),Y=v=>P.t+(H-P.t-P.b)*(1-(v-lo)/(hi-lo));
+  const col=s.z!=null&&s.z<0?css('--steel'):css('--red');$('#dLeg').style.background=col;
+  let g='';
+  if(s.mean!=null&&s.sd)g+=`<rect x="${P.l}" width="${W-P.l-P.r}" y="${Y(s.mean+s.sd)}" height="${Y(s.mean-s.sd)-Y(s.mean+s.sd)}" fill="${css('--tint')}"/>`;
+  g+=tk.map(v=>`<line class="grd" x1="${P.l}" x2="${W-P.r}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${P.l-6}" y="${Y(v)+4}" text-anchor="end">${+v.toFixed(3)}</text>`).join('');
+  const y0=new Date(x0).getUTCFullYear(),y1=new Date(x1).getUTCFullYear(),every=Math.max(1,Math.ceil((y1-y0+1)/Math.max(2,Math.floor((W-P.l-P.r)/60))));
+  for(let y=y0+1;y<=y1;y++){if((y-y0)%every)continue;const t=Date.UTC(y,0,1);g+=`<line class="grd" x1="${X(t)}" x2="${X(t)}" y1="${H-P.b}" y2="${H-P.b+4}"/><text x="${X(t)}" y="${H-8}" text-anchor="middle">${y}</text>`}
+  g+=`<line class="ax" x1="${P.l}" x2="${W-P.r}" y1="${H-P.b}" y2="${H-P.b}"/>`;
+  if(s.mean!=null)g+=`<line x1="${P.l}" x2="${W-P.r}" y1="${Y(s.mean)}" y2="${Y(s.mean)}" stroke="${css('--mute')}" stroke-dasharray="4 4"/>`;
+  g+=`<path d="M${pts.map(o=>X(o.t).toFixed(1)+','+Y(o.v).toFixed(1)).join('L')}" fill="none" stroke="${col}" stroke-width="1.7" stroke-linejoin="round"/>`;
+  g+=`<circle cx="${X(s.last.t)}" cy="${Y(s.last.v)}" r="3.5" fill="${col}"/>`;
+  g+=`<line id="hv" class="ax" y1="${P.t}" y2="${H-P.b}" visibility="hidden"/><rect class="hit" x="${P.l}" y="${P.t}" width="${W-P.l-P.r}" height="${H-P.t-P.b}" fill="transparent"/>`;
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=g;
+  const hit=svg.querySelector('.hit'),hv=svg.querySelector('#hv');
+  hit.addEventListener('pointermove',e=>{const r=svg.getBoundingClientRect(),tx=x0+(e.clientX-r.left-P.l)/(W-P.l-P.r)*(x1-x0);let b=pts[0];for(const o of pts)if(Math.abs(o.t-tx)<Math.abs(b.t-tx))b=o;
+    hv.setAttribute('x1',X(b.t));hv.setAttribute('x2',X(b.t));hv.setAttribute('visibility','visible');
+    tipShow(e,`<b>${mk(b.k)}</b><br>${esc(T(d.en,d.ja))}: ${fv(d,b.v)}<br><span class="m">${sz(s.zOf(b.v))} ${T('vs 2016–19','（16〜19年比）')}</span>`)});
+  hit.addEventListener('pointerleave',()=>{hv.setAttribute('visibility','hidden');tipHide()});
+}
+function ramp(){$('#ramp').innerHTML=[-3,-2.25,-1.5,-.75,0,.75,1.5,2.25,3].map(z=>`<i style="background:${z===0?'var(--track)':cell(z).bg}"></i>`).join('')}
+
+function applyLang(){
+  document.documentElement.lang=lang;
+  $$('[data-ja]').forEach(el=>{if(el.dataset.en==null)el.dataset.en=el.innerHTML;el.innerHTML=lang==='ja'?el.dataset.ja:el.dataset.en});
+  $$('#langSeg button').forEach(b=>b.classList.toggle('on',b.dataset.l===lang));
+  $('#themeBtn').textContent=theme==='dark'?T('Light','ライト'):T('Dark','ダーク');
+}
+function segs(){$$('#sSeg button').forEach(b=>b.classList.toggle('on',b.dataset.v===sort));$$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab))}
+function all(){applyLang();segs();gauges();kpis();say();table();rank();ramp();detail();setStatus(...STAT)}
+function setTab(t){tab=t;if(D(sel).tab!==t)sel=DEF.find(d=>d.tab===t).id;try{history.replaceState(null,'','#'+t)}catch(e){location.hash=t}segs();gauges();table();detail()}
+
+document.documentElement.dataset.theme=theme;
+$('#themeBtn').addEventListener('click',()=>{theme=theme==='dark'?'light':'dark';document.documentElement.dataset.theme=theme;try{localStorage.setItem('heat.theme',theme)}catch(e){}all()});
+$('#langSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;lang=b.dataset.l;try{localStorage.setItem('heat.lang',lang)}catch(e){}all()});
+$('#refresh').addEventListener('click',()=>load(true));
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setTab(b.dataset.t)});
+$('#gauges').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b)setTab(b.dataset.t)});
+$('#sSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;sort=b.dataset.v;segs();table()});
+$('#rSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;yrs=+b.dataset.v;try{localStorage.setItem('heat.yrs',yrs)}catch(e){}detail()});
+$('#hm').addEventListener('click',e=>{const tr=e.target.closest('tr.r');if(tr){sel=tr.dataset.id;table();detail()}});
+$('#hm').addEventListener('pointermove',e=>{const td=e.target.closest('td[data-k]');if(!td){tipHide();return}const d=D(td.parentNode.dataset.id),s=S[d.id],v=s.map.get(td.dataset.k);tipShow(e,`<b>${esc(T(d.en,d.ja))}</b><br>${mk(td.dataset.k)}: ${fv(d,v)}${v!=null&&s.mean!=null?`<br><span class="m">${sz(s.zOf(v))} · ${T('2016–19 avg','16〜19年平均')} ${fv(d,s.mean)}</span>`:''}`)});
+$('#hm').addEventListener('pointerleave',tipHide);
+$('#rank').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(!b)return;sel=b.dataset.id;const t=D(sel).tab;if(t!==tab){tab=t;try{history.replaceState(null,'','#'+t)}catch(er){}}segs();gauges();table();detail();$('#dTitle').scrollIntoView({behavior:'smooth',block:'center'})});
+addEventListener('hashchange',()=>{const t=location.hash.slice(1);if(TABS[t]&&t!==tab)setTab(t)});
+const ro=new ResizeObserver(()=>detail());ro.observe($('#dChart'));
+if(D(sel).tab!==tab)sel=DEF.find(d=>d.tab===tab).id;
+all();load(false);
+}
+</script>
+<style>
+.hb{display:grid;gap:5px}
+.hbrow{display:grid;grid-template-columns:170px minmax(0,1fr) 50px;align-items:center;gap:10px;font-size:12.5px;font-variant-numeric:tabular-nums;cursor:pointer;background:none;border:0;padding:0;text-align:left;color:inherit;min-height:24px}
+.hbrow .t{position:relative;height:12px;background:var(--track)}
+.hbrow .t b{position:absolute;top:0;height:12px}
+.hbrow .t u{position:absolute;top:-3px;width:0;height:18px;border-left:1px dashed var(--mute)}
+.hbrow .n{text-align:right}
+.hbrow .k{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hbsep{font-size:11.5px;color:var(--mute);padding:8px 0 2px;border-bottom:1px solid var(--line)}
+@media (max-width:520px){.hbrow{grid-template-columns:120px minmax(0,1fr) 46px}}
+.grp{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+</style>
+</body></html>
